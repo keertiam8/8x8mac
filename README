@@ -1,0 +1,52 @@
+
+A multiply-accumulate (MAC) unit for 8-bit unsigned inputs, implemented as a
+transistor-level design in Cadence Virtuoso using GPDK 90 nm.
+
+
+Each clock cycle the unit computes
+
+    ACC ← ACC + (A × B)
+
+with 8-bit inputs A and B, a 17-bit accumulator, and 17-bit output X.
+
+Two versions are built:
+
+- **UMAC**: unsigned MAC. One clock drives both registers.
+- **USMAC**: UMAC with a four-stage 500 ps delay chain (CLK1 to CLK4)
+  and clock-gating cells on the register clocks.
+
+
+    A, B → mult_core → final_adder16 → register16 → mac_adder17 → register17 → X
+                                            ↑                         │
+                                            └──────── ACC ────────────┘
+
+| Block           | Function                                               |
+|-----------------|--------------------------------------------------------|
+| `mult_core`     | 8×8 multiplier: partial products + Wallace tree → S, C |
+| `final_adder16` | 16-bit adder: S + C → product P                        |
+| `register16`    | 16-bit product register                                |
+| `mac_adder17`   | 17-bit adder: P + ACC → O                              |
+| `register17`    | 17-bit accumulator register, feeds back to ACC         |
+| `dff`           | Transmission-gate master-slave D flip-flop             |
+
+
+The accumulator starts from an arbitrary value, so the step per clock is
+the check.
+
+| A  | B  | Product | Measured step |
+|----|----|---------|---------------|
+| 3  | 2  | 6       | 6             |
+| 5  | 7  | 35      | 35            |
+| 12 | 10 | 120     | 120           |
+
+
+- Cadence Virtuoso, Spectre APS simulator
+- GPDK 090 nm (`nmos1v`, `pmos1v`, L = 100 nm)
+- Supply: 1 V
+- Clock: 333.33 MHz (3 ns period, 50% duty)
+- Transient: 30 ns for functional checks
+
+
+Design and Analysis of a Novel 8×8 Bit Signed/Unsigned Synchronous MAC
+Architecture Using Clock Gating Scheme for Fixed-Point Arithmetic,
+ICICS 2018. DOI: 10.1109/ICICS.2018.00092
